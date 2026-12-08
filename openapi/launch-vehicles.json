@@ -1,0 +1,485 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "OrbitLab API",
+    "version": "4.0",
+    "description": "ЛР4 — JWT, Redis blacklist и Swagger. Публично доступны список и лента; методы создателя требуют Bearer JWT."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8080"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "PublishInput": {
+        "type": "object",
+        "required": [
+          "short_description",
+          "payload_kg",
+          "sea_level_thrust_kn"
+        ],
+        "properties": {
+          "short_description": {
+            "type": "string"
+          },
+          "payload_kg": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sea_level_thrust_kn": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "LikeInput": {
+        "type": "object",
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "value": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "LaunchVehicle": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "short_description": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "deleted"
+            ]
+          },
+          "image_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "video_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "image_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "video_url": {
+            "type": "string",
+            "nullable": true
+          },
+          "payload_kg": {
+            "type": "integer",
+            "nullable": true
+          },
+          "sea_level_thrust_kn": {
+            "type": "integer",
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "formed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "creator_id": {
+            "type": "integer"
+          },
+          "moderator_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "like_count": {
+            "type": "integer"
+          }
+        }
+      },
+      "LaunchVehicleListItem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LaunchVehicle"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "is_creator": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "LaunchVehicleFeedItem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/LaunchVehicle"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "liked": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
+              },
+              "is_creator": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "LikeResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "liked": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "like_count": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/launch-vehicles": {
+      "get": {
+        "summary": "Список опубликованных услуг",
+        "parameters": [
+          {
+            "name": "payload_min",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "payload_max",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/LaunchVehicleListItem"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getLaunchVehicles",
+        "tags": [
+          "LaunchVehicles"
+        ]
+      },
+      "post": {
+        "summary": "Создать черновик с изображением и видео",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "image",
+                  "video"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "image": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "video": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaunchVehicle"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "operationId": "createLaunchVehicle",
+        "tags": [
+          "LaunchVehicles"
+        ]
+      }
+    },
+    "/api/feed": {
+      "get": {
+        "summary": "Лента опубликованных услуг",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "next",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaunchVehicleFeedItem"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getFeed",
+        "tags": [
+          "LaunchVehicles"
+        ]
+      }
+    },
+    "/api/launch-vehicles/draft": {
+      "get": {
+        "summary": "Черновик текущего пользователя",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaunchVehicle"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "operationId": "getDraft",
+        "tags": [
+          "LaunchVehicles"
+        ]
+      },
+      "put": {
+        "summary": "Опубликовать черновик",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Published",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaunchVehicle"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "operationId": "publishLaunchVehicleDraft",
+        "tags": [
+          "LaunchVehicles"
+        ]
+      }
+    },
+    "/api/launch-vehicles/{id}": {
+      "delete": {
+        "summary": "Soft delete своей услуги",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Not found"
+          }
+        },
+        "operationId": "deleteLaunchVehicle",
+        "tags": [
+          "LaunchVehicles"
+        ]
+      }
+    },
+    "/api/launch-vehicles/{id}/like": {
+      "post": {
+        "summary": "Поставить или снять лайк",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LikeInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LikeResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "operationId": "setLaunchVehicleLike",
+        "tags": [
+          "LaunchVehicles"
+        ]
+      }
+    }
+  }
+}

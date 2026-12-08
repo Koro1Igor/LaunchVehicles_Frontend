@@ -1,31 +1,42 @@
-import { useMemo, useState } from 'react'
-import { Col, Container, Row } from 'react-bootstrap'
+import { useEffect } from 'react'
+import { Alert, Container } from 'react-bootstrap'
 import { LaunchVehicleCard } from '../components/LaunchVehicleCard'
 import { PayloadFilter } from '../components/PayloadFilter'
-import { launchVehicles } from '../mocks/launchVehicles'
+import { useAppDispatch, useAppSelector } from '../store/hooks'
+import { setMinPayload } from '../store/filterSlice'
+import { deleteLaunchVehicle, fetchLaunchVehicles, toggleLaunchVehicleLike } from '../store/launchVehiclesSlice'
 
 export function TilePage() {
-  const [minPayload, setMinPayload] = useState(0)
-  const filteredVehicles = useMemo(
-    () => launchVehicles.filter((vehicle) => vehicle.payloadKg >= minPayload),
-    [minPayload],
-  )
+  const dispatch = useAppDispatch()
+  const minPayload = useAppSelector((state) => state.filter.minPayload)
+  const { items, loading, error } = useAppSelector((state) => state.launchVehicles)
+  const authenticated = useAppSelector((state) => state.auth.isAuthenticated)
+
+  useEffect(() => { void dispatch(fetchLaunchVehicles()) }, [dispatch, minPayload, authenticated])
 
   return (
     <Container className="page-shell">
       <div className="page-heading">
         <p className="eyebrow">КАТАЛОГ</p>
         <h1>Ракеты-носители</h1>
-        <p>Сравнение ракет по грузоподъёмности и тяге у земли.</p>
+        <p>Каталог ракет-носителей для выведения спутников на орбиту.</p>
       </div>
-      <PayloadFilter minPayload={minPayload} onChange={setMinPayload} />
-      <Row className="g-4">
-        {filteredVehicles.map((vehicle) => (
-          <Col key={vehicle.id} xs={12} md={6} xl={4}>
-            <LaunchVehicleCard vehicle={vehicle} />
-          </Col>
+      {error && <Alert variant="danger">{error}</Alert>}
+      <PayloadFilter disabled={loading} minPayload={minPayload} onChange={(value) => dispatch(setMinPayload(value))} />
+      {!loading && !error && items.length === 0 && <p>Ракеты-носители не найдены.</p>}
+      <div className="vehicle-grid">
+        {items.map((vehicle) => (
+          <div key={vehicle.id} className="vehicle-grid-item">
+            <LaunchVehicleCard
+              vehicle={vehicle}
+              authenticated={authenticated}
+              disabled={loading}
+              onDelete={(v) => void dispatch(deleteLaunchVehicle(v.id))}
+              onLike={(v) => void dispatch(toggleLaunchVehicleLike(v))}
+            />
+          </div>
         ))}
-      </Row>
+      </div>
     </Container>
   )
 }

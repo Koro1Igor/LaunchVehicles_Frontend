@@ -7,4 +7,13 @@ export type LaunchVehicle = {
   imageUrl: string
   videoUrl: string
   likeCount: number
+  liked?: boolean
+  isCreator?: boolean
+  status?: string
+}
+
+export type User = {
+  id: number
+  name: string
+  email: string
 }
