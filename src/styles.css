@@ -53,3 +53,23 @@ body { margin:0; min-width: 320px; background:#000; color:#fff; font-family:Aria
 .loading-overlay { position:fixed; inset:0; background:#000b; z-index:2000; display:flex; align-items:center; justify-content:center; }
 .loading-box { display:flex; align-items:center; gap:12px; padding:20px; border:1px solid #fff; background:#000; color:#fff; }
 .nav-error { position:fixed; bottom:70px; right:12px; background:#000; border:1px solid #fff; padding:10px; z-index:1050; }
+
+/* Lab 7: responsive layout. Desktop: 2 columns, image 220px. */
+:root { --nav-height:66px; --safe-bottom:env(safe-area-inset-bottom, 0px); }
+.bottom-nav { min-height:calc(var(--nav-height) + var(--safe-bottom)); padding-bottom:calc(8px + var(--safe-bottom)); }
+.page-shell { padding-bottom:calc(100px + var(--safe-bottom)); }
+.add-shell .mock-form, .auth-shell .mock-form { margin-inline:auto; width:100%; }
+.details-shell { max-width:760px; }
+.details-card { margin-inline:auto; }
+.details-card h1 { overflow-wrap:anywhere; }
+@media (max-width:767px) {
+  .page-shell { width:calc(100% - 24px); padding-top:20px; }
+  .page-heading { margin-bottom:16px; }
+  .vehicle-grid { grid-template-columns:repeat(1,minmax(0,1fr)); gap:12px; }
+  .vehicle-card-image { height:180px; }
+  .mock-form { padding:16px; }
+  .filter-block { padding:12px; }
+  .bottom-nav .nav-link { font-size:11px; padding:8px 4px; }
+  .media-preview { max-height:200px; }
+  .form-control { font-size:16px; }
+}

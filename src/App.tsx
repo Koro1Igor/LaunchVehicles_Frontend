@@ -1,3 +1,5 @@
+import { mockOnly } from './mode'
+import { DetailsPage } from './pages/DetailsPage'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { BottomNavbar } from './components/BottomNavbar'
 import { LoadingOverlay } from './components/LoadingOverlay'
@@ -13,8 +15,9 @@ export default function App() {
         <Route path="/" element={<Navigate to="/feed" replace />} />
         <Route path="/feed" element={<FeedPage />} />
         <Route path="/launch-vehicles" element={<TilePage />} />
-        <Route path="/add" element={<AddPage />} />
-        <Route path="/login" element={<LoginPage />} />
+        <Route path="/launch-vehicles/:id" element={<DetailsPage />} />
+        <Route path="/add" element={mockOnly ? <Navigate to="/launch-vehicles" replace /> : <AddPage />} />
+        <Route path="/login" element={mockOnly ? <Navigate to="/launch-vehicles" replace /> : <LoginPage />} />
       </Routes>
       <LoadingOverlay />
       <BottomNavbar />

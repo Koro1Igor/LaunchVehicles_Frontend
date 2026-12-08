@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { Button, Card, Stack } from 'react-bootstrap'
 import type { LaunchVehicle } from '../types/LaunchVehicle'
 import defaultImage from '../assets/default-launch-vehicle.svg'
@@ -21,6 +22,7 @@ export function LaunchVehicleCard({ vehicle, authenticated, disabled, onDelete, 
         <Card.Text>{vehicle.shortDescription}</Card.Text>
         <div className="vehicle-spec">Грузоподъёмность: <strong>{vehicle.payloadKg.toLocaleString('ru-RU')} кг</strong></div>
         <div className="vehicle-spec">Тяга у земли: <strong>{vehicle.seaLevelThrustKn.toLocaleString('ru-RU')} кН</strong></div>
+        <Link className="btn btn-outline-dark mt-3 align-self-start" to={`/launch-vehicles/${vehicle.id}`}>Подробнее</Link>
         <Stack direction="horizontal" gap={2} className="mt-auto pt-3">
           <Button variant={vehicle.liked ? 'danger' : 'outline-danger'} disabled={!authenticated || disabled} onClick={() => onLike?.(vehicle)}>
             ♥ {vehicle.likeCount}

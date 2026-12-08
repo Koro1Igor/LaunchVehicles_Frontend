@@ -1,3 +1,4 @@
+import { mockOnly } from '../mode'
 import { useState } from 'react'
 import { Nav, Navbar, Spinner } from 'react-bootstrap'
 import { NavLink, useNavigate } from 'react-router-dom'
@@ -40,13 +41,13 @@ export function BottomNavbar() {
     <Navbar fixed="bottom" className="bottom-nav">
       <Nav className="w-100 d-flex justify-content-around">
         <Nav.Link as={NavLink} to="/feed" disabled={loading || busy}>Лента</Nav.Link>
-        <Nav.Link as={NavLink} to="/add" disabled={loading || busy}>Добавление</Nav.Link>
+        {!mockOnly && <Nav.Link as={NavLink} to="/add" disabled={loading || busy}>Добавление</Nav.Link>}
         <Nav.Link as={NavLink} to="/launch-vehicles" disabled={loading || busy}>Плитка</Nav.Link>
-        {isAuthenticated ? (
+        {!mockOnly && (isAuthenticated ? (
           <Nav.Link as="button" onClick={logout} disabled={loading || busy}>Выход</Nav.Link>
         ) : (
           <Nav.Link as={NavLink} to="/login" disabled={loading || busy}>Вход</Nav.Link>
-        )}
+        ))}
       </Nav>
     </Navbar>
     </>
