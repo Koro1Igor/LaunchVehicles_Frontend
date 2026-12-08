@@ -9,6 +9,9 @@ export type LaunchVehicle = {
   likeCount: number
   liked?: boolean
   isCreator?: boolean
+  feedPosition?: number
+  feedCount?: number
+  feedBatch?: number
   status?: string
 }
 

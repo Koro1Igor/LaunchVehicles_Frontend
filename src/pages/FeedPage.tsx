@@ -48,7 +48,6 @@ export function FeedPage() {
   const authenticated = useAppSelector(state => state.auth.isAuthenticated)
   const [expanded, setExpanded] = useState(false)
 
-  useEffect(() => { void dispatch(fetchFeed(undefined)) }, [dispatch, authenticated])
   useEffect(() => {
     setExpanded(false)
     if (vehicle) document.title = `${vehicle.name} — Orbit`
@@ -63,6 +62,7 @@ export function FeedPage() {
           <div className="orbit-feed-shade" />
           <div className="orbit-feed-info">
             <h1>{vehicle.name}</h1>
+            {vehicle.feedPosition !== undefined && <p className="orbit-feed-spec"><span>Набор {vehicle.feedBatch} · Карточка {vehicle.feedPosition} / {vehicle.feedCount}</span></p>}
             <p className="orbit-feed-spec"><span>Полезная нагрузка</span><strong>{vehicle.payloadKg.toLocaleString('ru-RU')} кг</strong></p>
             <p className="orbit-feed-spec"><span>Тяга у земли</span><strong>{vehicle.seaLevelThrustKn.toLocaleString('ru-RU')} кН</strong></p>
             {vehicle.shortDescription && <>

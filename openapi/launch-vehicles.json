@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "OrbitLab API",
-    "version": "4.0",
+    "version": "4.1",
     "description": "ЛР4 — JWT, Redis blacklist и Swagger. Публично доступны список и лента; методы создателя требуют Bearer JWT."
   },
   "servers": [
@@ -140,6 +140,13 @@
                   0,
                   1
                 ]
+              },
+              "liked": {
+                "type": "integer",
+                "enum": [
+                  0,
+                  1
+                ]
               }
             }
           }
@@ -166,6 +173,18 @@
                   0,
                   1
                 ]
+              },
+              "session_id": {
+                "type": "string"
+              },
+              "feed_position": {
+                "type": "integer"
+              },
+              "feed_count": {
+                "type": "integer"
+              },
+              "feed_batch": {
+                "type": "integer"
               }
             }
           }
@@ -211,6 +230,25 @@
               "type": "integer",
               "minimum": 0
             }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
           }
         ],
         "responses": {
@@ -226,17 +264,38 @@
                       "items": {
                         "$ref": "#/components/schemas/LaunchVehicleListItem"
                       }
+                    },
+                    "page": {
+                      "type": "integer"
+                    },
+                    "limit": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "total_pages": {
+                      "type": "integer"
+                    },
+                    "query_ms": {
+                      "type": "number",
+                      "description": "Время выборки страницы с загрузкой лайков, мс; без COUNT"
                     }
-                  }
+                  },
+                  "required": [
+                    "items",
+                    "page",
+                    "limit",
+                    "total",
+                    "total_pages",
+                    "query_ms"
+                  ]
                 }
               }
             }
           }
         },
-        "operationId": "getLaunchVehicles",
-        "tags": [
-          "LaunchVehicles"
-        ]
+        "operationId": "getLaunchVehicles"
       },
       "post": {
         "summary": "Создать черновик с изображением и видео",
@@ -296,7 +355,7 @@
     },
     "/api/feed": {
       "get": {
-        "summary": "Лента опубликованных услуг",
+        "summary": "Случайная сессионная лента Redis; id без next — чтение одной карточки",
         "parameters": [
           {
             "name": "id",
@@ -310,6 +369,14 @@
             "in": "query",
             "schema": {
               "type": "boolean"
+            }
+          },
+          {
+            "name": "session_id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-fA-F]{32}$"
             }
           }
         ],
@@ -325,10 +392,7 @@
             }
           }
         },
-        "operationId": "getFeed",
-        "tags": [
-          "LaunchVehicles"
-        ]
+        "operationId": "getFeed"
       }
     },
     "/api/launch-vehicles/draft": {

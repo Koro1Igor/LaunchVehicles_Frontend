@@ -4,18 +4,18 @@ import axios from "axios"
 export type PublishInput = { "short_description": string; "payload_kg": number; "sea_level_thrust_kn": number }
 export type LikeInput = { "value": 0 | 1 }
 export type LaunchVehicle = { "id"?: number; "name"?: string; "short_description"?: (string) | null; "status"?: "draft" | "published" | "deleted"; "image_name"?: (string) | null; "video_name"?: (string) | null; "image_url"?: (string) | null; "video_url"?: (string) | null; "payload_kg"?: (number) | null; "sea_level_thrust_kn"?: (number) | null; "created_at"?: string; "formed_at"?: (string) | null; "completed_at"?: (string) | null; "creator_id"?: number; "moderator_id"?: (number) | null; "like_count"?: number }
-export type LaunchVehicleListItem = LaunchVehicle & { "is_creator"?: 0 | 1 }
-export type LaunchVehicleFeedItem = LaunchVehicle & { "liked"?: 0 | 1; "is_creator"?: 0 | 1 }
+export type LaunchVehicleListItem = LaunchVehicle & { "is_creator"?: 0 | 1; "liked"?: 0 | 1 }
+export type LaunchVehicleFeedItem = LaunchVehicle & { "liked"?: 0 | 1; "is_creator"?: 0 | 1; "session_id"?: string; "feed_position"?: number; "feed_count"?: number; "feed_batch"?: number }
 export type LikeResponse = { "id"?: number; "liked"?: 0 | 1; "like_count"?: number }
 
 export class LaunchVehiclesApi {
-  async getLaunchVehicles(input: { payload_min?: number; payload_max?: number }, token: string | null = null): Promise<{ "items"?: Array<LaunchVehicleListItem> }> {
-    const response = await axios.request<{ "items"?: Array<LaunchVehicleListItem> }>({
+  async getLaunchVehicles(input: { payload_min?: number; payload_max?: number; page?: number; limit?: number }, token: string | null = null): Promise<{ "items": Array<LaunchVehicleListItem>; "page": number; "limit": number; "total": number; "total_pages": number; "query_ms": number }> {
+    const response = await axios.request<{ "items": Array<LaunchVehicleListItem>; "page": number; "limit": number; "total": number; "total_pages": number; "query_ms": number }>({
       method: "GET",
       url: `/api/launch-vehicles`,
       timeout: 8000,
       headers: token ? { Authorization: `Bearer ${token}` } : {},
-      params: { payload_min: input.payload_min, payload_max: input.payload_max },
+      params: { payload_min: input.payload_min, payload_max: input.payload_max, page: input.page, limit: input.limit },
     })
     return response.data
   }
@@ -35,13 +35,13 @@ export class LaunchVehiclesApi {
     return response.data
   }
 
-  async getFeed(input: { id?: number; next?: boolean }, token: string | null = null): Promise<LaunchVehicleFeedItem> {
+  async getFeed(input: { id?: number; next?: boolean; session_id?: string }, token: string | null = null): Promise<LaunchVehicleFeedItem> {
     const response = await axios.request<LaunchVehicleFeedItem>({
       method: "GET",
       url: `/api/feed`,
       timeout: 8000,
       headers: token ? { Authorization: `Bearer ${token}` } : {},
-      params: { id: input.id, next: input.next },
+      params: { id: input.id, next: input.next, session_id: input.session_id },
     })
     return response.data
   }

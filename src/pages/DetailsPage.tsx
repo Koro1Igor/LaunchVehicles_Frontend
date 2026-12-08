@@ -8,8 +8,8 @@ import defaultImage from '../assets/default-launch-vehicle.svg'
 export function DetailsPage() {
   const id = Number(useParams().id)
   const dispatch = useAppDispatch()
-  const { items, feedItem, error } = useAppSelector(s => s.launchVehicles)
-  const vehicle = items.find(v => v.id === id) ?? (feedItem?.id === id ? feedItem : null)
+  const { items, feedItem, detailItem, error } = useAppSelector(s => s.launchVehicles)
+  const vehicle = items.find(v => v.id === id) ?? (feedItem?.id === id ? feedItem : null) ?? (detailItem?.id === id ? detailItem : null)
   useEffect(() => {
     if (!vehicle && Number.isSafeInteger(id) && id > 0) void dispatch(fetchFeed({ id }))
   }, [dispatch, id, vehicle])
@@ -20,7 +20,7 @@ export function DetailsPage() {
       <h1>{vehicle.name}</h1>
       <img className="media-preview" src={vehicle.imageUrl || defaultImage} alt={vehicle.name} onError={e => { if (e.currentTarget.getAttribute('src') !== defaultImage) e.currentTarget.src = defaultImage }} />
       <p>{vehicle.shortDescription}</p>
-      <p>Грузоподъёмность: {vehicle.payloadKg.toLocaleString('ru-RU')} кг</p>
+      <p>Максимальная полезная нагрузка: {vehicle.payloadKg.toLocaleString('ru-RU')} кг</p>
       <p>Тяга у земли: {vehicle.seaLevelThrustKn.toLocaleString('ru-RU')} кН</p>
       {vehicle.videoUrl && <video className="media-preview" controls playsInline src={vehicle.videoUrl} />}
     </article> : !error && <p>Загрузка информации о ракете…</p>}

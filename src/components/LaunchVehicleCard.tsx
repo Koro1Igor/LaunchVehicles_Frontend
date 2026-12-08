@@ -20,7 +20,7 @@ export function LaunchVehicleCard({ vehicle, authenticated, disabled, onDelete, 
       <Card.Body className="d-flex flex-column">
         <Card.Title>{vehicle.name}</Card.Title>
         <Card.Text>{vehicle.shortDescription}</Card.Text>
-        <div className="vehicle-spec">Грузоподъёмность: <strong>{vehicle.payloadKg.toLocaleString('ru-RU')} кг</strong></div>
+        <div className="vehicle-spec">Максимальная полезная нагрузка: <strong>{vehicle.payloadKg.toLocaleString('ru-RU')} кг</strong></div>
         <div className="vehicle-spec">Тяга у земли: <strong>{vehicle.seaLevelThrustKn.toLocaleString('ru-RU')} кН</strong></div>
         <Link className="btn btn-outline-dark mt-3 align-self-start" to={`/launch-vehicles/${vehicle.id}`}>Подробнее</Link>
         <Stack direction="horizontal" gap={2} className="mt-auto pt-3">

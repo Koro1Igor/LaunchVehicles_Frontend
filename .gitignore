@@ -6,3 +6,5 @@ dist
 
 certs/
 *.tsbuildinfo
+
+certs/

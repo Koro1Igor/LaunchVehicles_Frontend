@@ -73,3 +73,11 @@ body { margin:0; min-width: 320px; background:#000; color:#fff; font-family:Aria
   .media-preview { max-height:200px; }
   .form-control { font-size:16px; }
 }
+
+/* Extra: pagination controls match the existing black/white UI. */
+.pagination-info { color:#a3a3a3; margin:12px 0 16px; overflow-wrap:anywhere; }
+.catalog-pagination { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; margin:24px 0; }
+.catalog-pagination button { border:1px solid #fff; background:#000; color:#fff; padding:9px 14px; }
+.catalog-pagination button:hover:not(:disabled) { background:#fff; color:#000; }
+.catalog-pagination button:disabled { opacity:.4; }
+@media (max-width:767px) { .catalog-pagination button { padding:8px; } .catalog-pagination { gap:6px; } }

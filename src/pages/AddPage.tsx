@@ -69,7 +69,7 @@ export function AddPage() {
       <img className="media-preview" src={draft.imageUrl || defaultImage} alt={draft.name} onError={e => { if(e.currentTarget.getAttribute('src') !== defaultImage) e.currentTarget.src = defaultImage }} />
       {draft.videoUrl && <video className="media-preview" controls muted playsInline src={draft.videoUrl} />}
       <Form.Group className="mb-3"><Form.Label>Краткое описание</Form.Label><Form.Control as="textarea" rows={3} maxLength={500} required value={description} onChange={e => setDescription(e.target.value)} disabled={loading} /></Form.Group>
-      <Form.Group className="mb-3"><Form.Label>Грузоподъёмность, кг</Form.Label><Form.Control type="number" min={0} step={1} required value={payload} onChange={e => setPayload(e.target.value)} disabled={loading} /></Form.Group>
+      <Form.Group className="mb-3"><Form.Label>Максимальная полезная нагрузка, кг</Form.Label><Form.Control type="number" min={0} step={1} required value={payload} onChange={e => setPayload(e.target.value)} disabled={loading} /></Form.Group>
       <Form.Group className="mb-3"><Form.Label>Тяга у земли, кН</Form.Label><Form.Control type="number" min={0} step={1} required value={thrust} onChange={e => setThrust(e.target.value)} disabled={loading} /></Form.Group>
       <div className="d-flex gap-2 flex-wrap"><Button type="submit" disabled={loading || !description.trim() || payload === '' || thrust === ''}>Опубликовать</Button><Button type="button" disabled={loading} onClick={() => { if (window.confirm('Удалить текущий черновик?')) void dispatch(deleteLaunchVehicle(draft.id)) }}>Удалить черновик</Button></div>
     </Form> : <Form className="mock-form" onSubmit={create}>

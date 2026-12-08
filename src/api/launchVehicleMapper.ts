@@ -24,6 +24,9 @@ export function mapLaunchVehicle(raw: any): LaunchVehicle {
     likeCount: Number(raw.like_count ?? raw.likeCount ?? 0),
     liked: Boolean(raw.liked),
     isCreator: Boolean(raw.is_creator ?? raw.isCreator),
+    feedPosition: raw.feed_position,
+    feedCount: raw.feed_count,
+    feedBatch: raw.feed_batch,
     status: raw.status ? String(raw.status) : undefined,
   }
 }

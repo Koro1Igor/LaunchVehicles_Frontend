@@ -7,7 +7,24 @@ import { launchVehicles as mockLaunchVehicles } from '../mocks/launchVehicles'
 import type { LaunchVehicle } from '../types/LaunchVehicle'
 import type { RootState } from './store'
 
+const PAGE_SIZE = 20
+const feedSession = (() => {
+  try { const old = sessionStorage.getItem('orbit_feed_session'); if (old && /^[0-9a-f]{32}$/.test(old)) return old } catch { /* use in-memory session */ }
+  const value = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('')
+  try { sessionStorage.setItem('orbit_feed_session', value) } catch { /* use in-memory session */ }
+  return value
+})()
+type PageResult = { items: LaunchVehicle[]; total: number; totalPages: number; queryMs: number | null; requestMs: number | null; source: 'api' | 'mock' }
 export type LaunchVehiclesState = {
+  total: number
+  totalPages: number
+  queryMs: number | null
+  requestMs: number | null
+  source: 'api' | 'mock'
+  pageRequestId: string | null
+  feedRequestId: string | null
+  detailRequestId: string | null
+  detailItem: LaunchVehicle | null
   items: LaunchVehicle[]
   feedItem: LaunchVehicle | null
   loading: boolean
@@ -18,6 +35,7 @@ export type LaunchVehiclesState = {
 
 const initialState: LaunchVehiclesState = {
   items: [],
+  total: 0, totalPages: 0, queryMs: null, requestMs: null, source: 'mock', pageRequestId: null, feedRequestId: null, detailRequestId: null, detailItem: null,
   feedItem: null,
   loading: false,
   error: null,
@@ -29,21 +47,21 @@ function errorMessage(error: unknown) {
   return typeof error === 'object' && error && 'message' in error ? String(error.message) : 'Ошибка запроса к веб-сервису'
 }
 
-export const fetchLaunchVehicles = createAsyncThunk<LaunchVehicle[], void, { state: RootState }>(
-  'launchVehicles/fetchLaunchVehicles',
-  async (_, { getState }) => {
+function mockPage(state: RootState): PageResult {
+  const filtered = mockLaunchVehicles.filter(v => v.payloadKg >= state.filter.minPayload).sort((a,b) => a.payloadKg-b.payloadKg || a.id-b.id)
+  const start = (state.filter.page-1)*PAGE_SIZE
+  return { items: filtered.slice(start,start+PAGE_SIZE), total: filtered.length, totalPages: Math.ceil(filtered.length/PAGE_SIZE), queryMs: null, requestMs: null, source: 'mock' }
+}
+export const fetchLaunchVehicles = createAsyncThunk<PageResult, void, { state: RootState }>(
+  'launchVehicles/fetchLaunchVehicles', async (_, { getState }) => {
     const state = getState()
-    if (mockOnly) return mockLaunchVehicles.filter(v => v.payloadKg >= state.filter.minPayload)
+    if (mockOnly) return mockPage(state)
     try {
-      const data = await launchVehiclesApi.getLaunchVehicles(
-        { payload_min: state.filter.minPayload },
-        state.auth.token,
-      )
-      return mapLaunchVehicleCollection(data)
+      const started = performance.now()
+      const data = await launchVehiclesApi.getLaunchVehicles({ payload_min: state.filter.minPayload, page: state.filter.page, limit: PAGE_SIZE }, state.auth.token)
+      return { items: mapLaunchVehicleCollection(data), total: data.total, totalPages: data.total_pages, queryMs: data.query_ms, requestMs: performance.now()-started, source: 'api' }
     } catch (error) {
-      if (!state.auth.isAuthenticated && axios.isAxiosError(error) && (!error.response || error.response.status >= 500)) {
-        return mockLaunchVehicles.filter((vehicle) => vehicle.payloadKg >= state.filter.minPayload)
-      }
+      if (!state.auth.isAuthenticated && axios.isAxiosError(error) && (!error.response || error.response.status >= 500)) return mockPage(state)
       throw error
     }
   },
@@ -62,7 +80,7 @@ export const fetchFeed = createAsyncThunk<LaunchVehicle, { id?: number; next?: b
     const state = getState()
     if (mockOnly) return mockFeed(params)
     try {
-      const data = await launchVehiclesApi.getFeed(params ?? {}, state.auth.token)
+      const data = await launchVehiclesApi.getFeed({ ...params, session_id: feedSession }, state.auth.token)
       return mapLaunchVehicle(data)
     } catch (error) {
       if (!state.auth.isAuthenticated && axios.isAxiosError(error) && (!error.response || error.response.status >= 500)) {
@@ -142,18 +160,33 @@ const slice = createSlice({
     }
 
     builder
-      .addCase(fetchLaunchVehicles.pending, pending)
+      .addCase(fetchLaunchVehicles.pending, (state, action) => { pending(state); state.pageRequestId = action.meta.requestId })
       .addCase(fetchLaunchVehicles.fulfilled, (state, action) => {
         state.pendingCount = Math.max(0, state.pendingCount - 1)
         state.loading = state.pendingCount > 0
-        state.items = action.payload
+        if (state.pageRequestId !== action.meta.requestId) return
+        state.items = action.payload.items
+        state.total = action.payload.total
+        state.totalPages = action.payload.totalPages
+        state.queryMs = action.payload.queryMs
+        state.requestMs = action.payload.requestMs
+        state.source = action.payload.source
       })
-      .addCase(fetchLaunchVehicles.rejected, rejected)
-      .addCase(fetchFeed.pending, pending)
+      .addCase(fetchLaunchVehicles.rejected, (state, action) => {
+        if (state.pageRequestId === action.meta.requestId) rejected(state, action)
+        else { state.pendingCount = Math.max(0, state.pendingCount-1); state.loading = state.pendingCount > 0 }
+      })
+      .addCase(fetchFeed.pending, (state, action) => {
+        pending(state)
+        if (action.meta.arg?.id !== undefined && !action.meta.arg.next) state.detailRequestId = action.meta.requestId
+        else state.feedRequestId = action.meta.requestId
+      })
       .addCase(fetchFeed.fulfilled, (state, action) => {
         state.pendingCount = Math.max(0, state.pendingCount - 1)
         state.loading = state.pendingCount > 0
-        state.feedItem = action.payload
+        if (action.meta.arg?.id !== undefined && !action.meta.arg.next) {
+          if (state.detailRequestId === action.meta.requestId) state.detailItem = action.payload
+        } else if (state.feedRequestId === action.meta.requestId) state.feedItem = action.payload
       })
       .addCase(fetchFeed.rejected, rejected)
       .addCase(fetchLaunchVehicleDraft.pending, pending)
@@ -175,7 +208,7 @@ const slice = createSlice({
         state.pendingCount = Math.max(0, state.pendingCount - 1)
         state.loading = state.pendingCount > 0
         state.draft = null
-        state.items.unshift(action.payload)
+        // The catalogue is refreshed on navigation, keeping page size and ordering intact.
       })
       .addCase(publishLaunchVehicleDraft.rejected, rejected)
       .addCase(deleteLaunchVehicle.pending, pending)
@@ -185,6 +218,7 @@ const slice = createSlice({
         state.items = state.items.filter((v) => v.id !== action.payload)
         if (state.draft?.id === action.payload) state.draft = null
         if (state.feedItem?.id === action.payload) state.feedItem = null
+        if (state.detailItem?.id === action.payload) state.detailItem = null
       })
       .addCase(deleteLaunchVehicle.rejected, rejected)
       .addCase(toggleLaunchVehicleLike.pending, pending)
